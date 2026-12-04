@@ -4,11 +4,27 @@ A [figpack](https://github.com/flatironinstitute/figpack) extension that embeds 
 [fastplotlib](https://github.com/fastplotlib/fastplotlib) figures, including `NDWidget`, in a figpack figure.
 The fastplotlib script runs in the viewer's browser with Pyodide and WebGPU, so no Python kernel is needed.
 
+## Live examples
+
+Open in a recent Chrome or Edge (WebGPU is required). The very first visit can take 10–20 s
+while the browser compiles GPU shaders; later visits load in a few seconds.
+
+| Example | What it shows | Source |
+|---|---|---|
+| [NDWidget: movie + traces](https://figures.figpack.org/figures/default/32dd479456bb9a9f684144b9/index.html) | A movie `[time, m, n]` linked to 12 traces; time slider, play/pause, scrolling trace window | [ndwidget_movie_traces.py](examples/ndwidget_movie_traces.py) |
+| [NDWidget: 4D volume](https://figures.figpack.org/figures/default/a51e007861cbb7ab4e252f97/index.html) | A `[time, depth, m, n]` array with a slider for each of time and depth | [ndwidget_4d_volume.py](examples/ndwidget_4d_volume.py) |
+| [Figure gallery](https://figures.figpack.org/figures/default/aeb2d473e4623f9547af6be1/index.html) | A plain 2×2 `fpl.Figure`: colormapped line, scatter, image, line stack | [figure_gallery.py](examples/figure_gallery.py) |
+| [3D Lorenz attractor](https://figures.figpack.org/figures/default/597945d11c157bc864504f5d/index.html) | 3D lines with an orbit camera, computed in the browser | [lorenz_3d.py](examples/lorenz_3d.py) |
+
+## Install
+
 ```bash
 pip install git+https://github.com/magland/figpack_fastplotlib
 ```
 
 You don't need fastplotlib installed locally; it is installed in the browser.
+
+## Usage
 
 ```python
 import numpy as np
@@ -28,12 +44,31 @@ Names available to the script: `fpl`, `np`, `canvas` (pass it as `canvas=canvas`
 (the numpy arrays you passed) and `params` (the JSON values you passed). The script can't see
 variables from your local Python session.
 
-See `examples/example_ndwidget.py` for an NDWidget (movie linked to traces) next to a plain `fpl.Figure`:
+A `FastplotlibView` is an ordinary figpack view, so it can go inside `figpack.views.Box`, tabs, and other layouts.
+Pass `show_log=True` to show the script's printed output under the plot.
+
+## Reproducing the examples
 
 ```bash
-python examples/example_ndwidget.py            # open with figpack's local server
-python examples/example_ndwidget.py out_dir    # or save a static figure; serve it with python -m http.server -d out_dir
+git clone https://github.com/magland/figpack_fastplotlib
+cd figpack_fastplotlib
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
 ```
+
+Each script in `examples/` runs in one of three ways:
+
+```bash
+python examples/ndwidget_movie_traces.py                   # open locally with figpack's server
+python examples/ndwidget_movie_traces.py --save out_dir    # save a static figure folder
+python -m http.server -d out_dir                           # ...and serve it, then open http://localhost:8000
+FIGPACK_API_KEY=<your key> python examples/ndwidget_movie_traces.py --upload   # upload to figpack
+```
+
+`--upload` prints the figure URL. Uploaded figures expire after 24 hours unless you pin them with
+"Manage Figure" → Pin on the figure page. The example data is synthetic and seeded, so each script
+reproduces the same figure.
 
 ## How it works
 

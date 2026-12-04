@@ -74,7 +74,7 @@
   const render = (params) => {
     const { container, zarrGroup, width, height, onResize } = params;
     const attrs = zarrGroup.attrs;
-    const showLog = !!attrs.show_log;
+    const showLog = !!attrs.fpl_show_log;
     const logHeight = showLog ? 90 : 0;
     const viewId = `figpack-fastplotlib-${++viewCounter}`;
     let destroyed = false;
@@ -132,10 +132,10 @@
           "This browser has no WebGPU (navigator.gpu is missing). Try a recent Chrome or Edge.",
         );
       }
-      const version = attrs.pyodide_version;
-      const basePackages = JSON.parse(attrs.base_packages || "[]");
-      const packages = JSON.parse(attrs.packages || "[]");
-      const dataInfo = JSON.parse(attrs.data_info || "{}");
+      const version = attrs.fpl_pyodide_version;
+      const basePackages = JSON.parse(attrs.fpl_base_packages || "[]");
+      const packages = JSON.parse(attrs.fpl_packages || "[]");
+      const dataInfo = JSON.parse(attrs.fpl_data_info || "{}");
 
       // fetch data while Pyodide loads
       const dataPromise = (async () => {
@@ -161,7 +161,7 @@
           setStatus("Installing fastplotlib...");
           await pyodide.pyimport("micropip").install(packages);
           if (!shimApplied) {
-            await pyodide.runPythonAsync(attrs.pyodide_shim);
+            await pyodide.runPythonAsync(attrs.fpl_pyodide_shim);
             shimApplied = true;
           }
           setStatus("Loading data...");
@@ -170,8 +170,8 @@
 
           ns = pyodide.globals.get("dict")();
           ns.set("_fp_arrays", pyodide.toPy(arrays, { depth: 1 }));
-          ns.set("_fp_info", attrs.data_info || "{}");
-          ns.set("_fp_params", attrs.params || "{}");
+          ns.set("_fp_info", attrs.fpl_data_info || "{}");
+          ns.set("_fp_params", attrs.fpl_params || "{}");
           ns.set("_fp_canvas_id", viewId);
           await pyodide.runPythonAsync(
             `
@@ -198,8 +198,65 @@ del _fp_arrays, _fp_load
             { globals: ns },
           );
           setStatus("Running script...");
-          await pyodide.runPythonAsync(attrs.script, { globals: ns });
-          status.remove();
+          await pyodide.runPythonAsync(attrs.fpl_script, { globals: ns });
+          // The first frame can take seconds (WebGPU pipeline setup), so keep the
+          // overlay until it has been drawn instead of showing an empty box.
+          setStatus("Drawing first frame...");
+          let removed = false;
+          const removeStatus = () => {
+            if (removed) return;
+            removed = true;
+            status.remove();
+            // Lay out once more after the first frame, in case it was drawn
+            // before the layout had settled (e.g. stacked subplot titles).
+            setTimeout(() => {
+              try {
+                if (ns && !destroyed) ns.get("_fp_relayout")();
+              } catch (e) {
+                console.warn(`[${EXTENSION_NAME}] relayout failed`, e);
+              }
+            }, 0);
+          };
+          ns.set("_fp_on_first_frame", removeStatus);
+          await pyodide.runPythonAsync(
+            `
+def _fp_relayout():
+    # In Pyodide some subplot frames (e.g. titles) can keep a stale position after
+    # show(); recompute the layout of every figure drawn on this view's canvas.
+    figs = []
+    for v in list(globals().values()):
+        f = v if isinstance(v, fpl.Figure) else getattr(v, "figure", None)
+        if isinstance(f, fpl.Figure) and f.canvas is canvas and f not in figs:
+            figs.append(f)
+    for f in figs:
+        try:
+            f._fpl_reset_layout()
+        except Exception as e:
+            print("relayout failed:", e)
+    canvas.request_draw()
+
+def _fp_hook_first_frame():
+    _fp_relayout()
+    if "_draw_frame" not in vars(canvas):  # the script registered no draw function
+        _fp_on_first_frame()
+        return
+    draw = canvas._draw_frame
+    def first_frame():
+        try:
+            return draw()
+        finally:
+            if canvas._draw_frame is first_frame:
+                canvas._draw_frame = draw
+            _fp_on_first_frame()
+    canvas._draw_frame = first_frame
+    canvas.request_draw()
+
+_fp_hook_first_frame()
+del _fp_hook_first_frame
+`,
+            { globals: ns },
+          );
+          setTimeout(removeStatus, 30000); // never leave the overlay up forever
         } finally {
           activeLog = null;
         }

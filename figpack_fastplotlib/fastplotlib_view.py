@@ -129,13 +129,13 @@ class FastplotlibView(figpack.ExtensionView):
     def write_to_zarr_group(self, group: figpack.Group) -> None:
         super().write_to_zarr_group(group)
 
-        group.attrs["script"] = self.script
-        group.attrs["params"] = json.dumps(self.params)
-        group.attrs["base_packages"] = json.dumps(self.base_packages)
-        group.attrs["packages"] = json.dumps(self.packages + self.extra_packages)
-        group.attrs["pyodide_version"] = self.pyodide_version
-        group.attrs["show_log"] = bool(self.show_log)
-        group.attrs["pyodide_shim"] = _read("pyodide_shim.py")
+        group.attrs["fpl_script"] = self.script
+        group.attrs["fpl_params"] = json.dumps(self.params)
+        group.attrs["fpl_base_packages"] = json.dumps(self.base_packages)
+        group.attrs["fpl_packages"] = json.dumps(self.packages + self.extra_packages)
+        group.attrs["fpl_pyodide_version"] = self.pyodide_version
+        group.attrs["fpl_show_log"] = bool(self.show_log)
+        group.attrs["fpl_pyodide_shim"] = _read("pyodide_shim.py")
 
         data_info = {}
         data_group = group.create_group("data")
@@ -147,7 +147,7 @@ class FastplotlibView(figpack.ExtensionView):
                 "dtype": str(arr.dtype),  # original dtype, restored in the browser
                 "stored_dtype": str(stored.dtype),
             }
-        group.attrs["data_info"] = json.dumps(data_info)
+        group.attrs["fpl_data_info"] = json.dumps(data_info)
 
 
 def _script_source(script: Union[str, Callable[[], Any]]) -> str:
