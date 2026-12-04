@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "figpack_fastplotlib"
+version = "0.1.0"
+description = "Interactive fastplotlib figures (including NDWidget) in figpack, rendered in the browser with Pyodide + WebGPU"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "Apache-2.0"}
+dependencies = ["figpack>=0.4.0", "numpy"]
+
+[tool.setuptools]
+packages = ["figpack_fastplotlib"]
+
+[tool.setuptools.package-data]
+figpack_fastplotlib = ["*.js", "pyodide_shim.py"]
