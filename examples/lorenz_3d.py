@@ -31,5 +31,5 @@ if __name__ == "__main__":
         view,
         title="fastplotlib 3D: Lorenz attractor",
         description=__doc__.strip()
-        + "\n\nRendered in your browser with Pyodide + WebGPU (needs a Chromium-based browser).",
+        + "\n\nRendered in your browser with Pyodide + WebGPU (needs Chrome or Edge 137+).",
     )

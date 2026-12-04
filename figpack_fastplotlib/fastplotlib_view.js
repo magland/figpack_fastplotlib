@@ -126,11 +126,39 @@
       status.appendChild(el("pre", "margin:0;font:11px ui-monospace,monospace;white-space:pre-wrap;text-align:left;", msg));
     };
 
+    // Shown instead of a traceback when the browser can't run the view at all.
+    const showUnsupported = (missing) => {
+      if (destroyed) return;
+      status.innerHTML = "";
+      const box = el("div", "max-width:440px;line-height:1.5;color:#333;");
+      box.appendChild(el("div", "font-weight:600;font-size:15px;margin-bottom:8px;", "This browser can't run this figure"));
+      box.appendChild(
+        el(
+          "div",
+          "",
+          `This figure runs fastplotlib in your browser and needs WebGPU and WebAssembly ` +
+            `JSPI (stack switching). Your browser is missing ${missing}. ` +
+            `Please open this page in Chrome or Edge, version 137 or later. ` +
+            `Safari and Firefox aren't supported yet.`,
+        ),
+      );
+      status.appendChild(box);
+    };
+
+    const missingFeatures = () => {
+      const missing = [];
+      if (!navigator.gpu) missing.push("WebGPU");
+      // JSPI: Pyodide needs it for the synchronous WebGPU calls wgpu/pygfx make
+      if (typeof WebAssembly === "undefined" || typeof WebAssembly.Suspending !== "function")
+        missing.push("JSPI");
+      return missing;
+    };
+
     (async () => {
-      if (!navigator.gpu) {
-        throw new Error(
-          "This browser has no WebGPU (navigator.gpu is missing). Try a recent Chrome or Edge.",
-        );
+      const missing = missingFeatures();
+      if (missing.length > 0) {
+        showUnsupported(missing.join(" and "));
+        return;
       }
       const version = attrs.fpl_pyodide_version;
       const basePackages = JSON.parse(attrs.fpl_base_packages || "[]");
@@ -264,6 +292,10 @@ del _fp_hook_first_frame
     })().catch((err) => {
       console.error(`[${EXTENSION_NAME}]`, err);
       const msg = String((err && err.message) || err);
+      if (/stack switching not supported/i.test(msg)) {
+        showUnsupported("working JSPI");
+        return;
+      }
       // keep the end of Python tracebacks, which has the actual error
       showError(msg.length > 4000 ? "..." + msg.slice(-4000) : msg);
     });

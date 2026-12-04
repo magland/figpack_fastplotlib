@@ -85,7 +85,7 @@ class FastplotlibView(figpack.ExtensionView):
 
     The script should create a figure/widget with ``canvas=canvas`` and call ``.show()``.
 
-    Requires a browser with WebGPU and JSPI (currently Chromium-based browsers).
+    Requires a browser with WebGPU and WebAssembly JSPI: Chrome or Edge 137+. Safari and Firefox are not supported yet.
     """
 
     def __init__(

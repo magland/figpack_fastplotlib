@@ -6,15 +6,15 @@ The fastplotlib script runs in the viewer's browser with Pyodide and WebGPU, so 
 
 ## Live examples
 
-Open in a recent Chrome or Edge (WebGPU is required). The very first visit can take 10–20 s
+Open in Chrome or Edge 137+ (WebGPU and WebAssembly JSPI are required; Safari and Firefox are not supported yet). The very first visit can take 10–20 s
 while the browser compiles GPU shaders; later visits load in a few seconds.
 
 | Example | What it shows | Source |
 |---|---|---|
-| [NDWidget: movie + traces](https://figures.figpack.org/figures/default/32dd479456bb9a9f684144b9/index.html) | A movie `[time, m, n]` linked to 12 traces; time slider, play/pause, scrolling trace window | [ndwidget_movie_traces.py](examples/ndwidget_movie_traces.py) |
-| [NDWidget: 4D volume](https://figures.figpack.org/figures/default/a51e007861cbb7ab4e252f97/index.html) | A `[time, depth, m, n]` array with a slider for each of time and depth | [ndwidget_4d_volume.py](examples/ndwidget_4d_volume.py) |
-| [Figure gallery](https://figures.figpack.org/figures/default/aeb2d473e4623f9547af6be1/index.html) | A plain 2×2 `fpl.Figure`: colormapped line, scatter, image, line stack | [figure_gallery.py](examples/figure_gallery.py) |
-| [3D Lorenz attractor](https://figures.figpack.org/figures/default/597945d11c157bc864504f5d/index.html) | 3D lines with an orbit camera, computed in the browser | [lorenz_3d.py](examples/lorenz_3d.py) |
+| [NDWidget: movie + traces](https://figures.figpack.org/figures/default/08470a5373d7edb33b1b1be8/index.html) | A movie `[time, m, n]` linked to 12 traces; time slider, play/pause, scrolling trace window | [ndwidget_movie_traces.py](examples/ndwidget_movie_traces.py) |
+| [NDWidget: 4D volume](https://figures.figpack.org/figures/default/592ff98a5458f1404ecc2b8b/index.html) | A `[time, depth, m, n]` array with a slider for each of time and depth | [ndwidget_4d_volume.py](examples/ndwidget_4d_volume.py) |
+| [Figure gallery](https://figures.figpack.org/figures/default/535038ff5e72ab3c3b00ec90/index.html) | A plain 2×2 `fpl.Figure`: colormapped line, scatter, image, line stack | [figure_gallery.py](examples/figure_gallery.py) |
+| [3D Lorenz attractor](https://figures.figpack.org/figures/default/f873f14a29f8dfc58e29357a/index.html) | 3D lines with an orbit camera, computed in the browser | [lorenz_3d.py](examples/lorenz_3d.py) |
 
 ## Install
 
@@ -82,7 +82,8 @@ reproduces the same figure.
 
 ## Caveats
 
-- Needs WebGPU plus JSPI, so a recent Chromium-based browser.
+- Needs WebGPU plus WebAssembly JSPI (stack switching): Chrome or Edge 137+. Safari has WebGPU but no JSPI,
+  and Firefox has JSPI only behind a flag, so neither works yet; the view says so instead of failing with a traceback.
 - WebGPU-in-Pyodide isn't released yet. The default `base_packages` are preview wheels from wgpu-py PR #753,
   pygfx PR #1273 and rendercanvas PR #258, the same ones fastplotlib's "browser" docs use. They could disappear;
   override `base_packages` / `packages` once releases land.
